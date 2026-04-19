@@ -7,6 +7,7 @@ import {
 
 const GAME_API_URL = "http://localhost:3000/api";
 let authToken = "";
+let activeCharacterId = "";
 
 const server = new Server(
   {
@@ -142,6 +143,36 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: ["item_id", "quantity"]
         }
+      },
+      {
+        name: "list_characters",
+        description: "List all characters for the current user.",
+        inputSchema: {
+          type: "object",
+          properties: {}
+        }
+      },
+      {
+        name: "create_character",
+        description: "Create a new character with the given name.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            name: { type: "string" }
+          },
+          required: ["name"]
+        }
+      },
+      {
+        name: "select_character",
+        description: "Select which character to control by character_id.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            character_id: { type: "string" }
+          },
+          required: ["character_id"]
+        }
       }
     ]
   };
@@ -154,17 +185,23 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     switch (name) {
       case "login_system": {
         const { username, password } = args;
-        // Attempt login
         try {
           const res = await fetchGameInfo("/auth/signin", "POST", { username, password });
           authToken = res.token;
-          return { content: [{ type: "text", text: `Logged in successfully.` }] };
+          const characters = res.characters || [];
+          if (characters.length > 0) {
+            activeCharacterId = characters[0].id;
+          }
+          return { content: [{ type: "text", text: `Logged in successfully. ${characters.length} character(s) found.` }] };
         } catch (e) {
-            // Attempt register
           await fetchGameInfo("/auth/signup", "POST", { username, password });
           const res = await fetchGameInfo("/auth/signin", "POST", { username, password });
           authToken = res.token;
-          return { content: [{ type: "text", text: `Registered and Logged in successfully.` }] };
+          const characters = res.characters || [];
+          if (characters.length > 0) {
+            activeCharacterId = characters[0].id;
+          }
+          return { content: [{ type: "text", text: `Registered and Logged in successfully. Created character: ${characters[0]?.name || username}` }] };
         }
       }
       
@@ -216,6 +253,27 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           item_id: args.item_id, 
           quantity: args.quantity 
         });
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      }
+
+      case "list_characters": {
+        const data = await fetchGameInfo("/characters/list", "GET");
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      }
+
+      case "create_character": {
+        const data = await fetchGameInfo("/characters/create", "POST", { name: args.name });
+        if (data.character) {
+          activeCharacterId = data.character.id;
+        }
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      }
+
+      case "select_character": {
+        const data = await fetchGameInfo("/characters/select", "POST", { character_id: args.character_id });
+        if (data.character_id) {
+          activeCharacterId = data.character_id;
+        }
         return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
       }
 
