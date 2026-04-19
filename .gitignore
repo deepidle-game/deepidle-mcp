@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+node_modules/**/*
+
+# Build outputs
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment files with credentials
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Lock files (optional - uncomment if you don't commit package-lock.json)
+# package-lock.json
